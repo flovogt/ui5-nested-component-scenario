@@ -1,42 +1,43 @@
-# This is a basic workflow to help you get started with Actions
-
 name: Deploy
-
-# Controls when the action will run. Triggers the workflow on push or pull request
-# events but only for the main branch
 on:
   push:
-    branches: [ main ]
+    branches: [main]
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build-and-deploy-application"
-  build-and-deploy-application:
-    # The type of runner that the job will run on
+  build:
     runs-on: ubuntu-26.04
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-    # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-    - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-    - name: Setup Node.js environment
-      uses: actions/setup-node@v7
-      with:
-        node-version: "26"
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
 
-    - name: Install the Dependencies
-      run: npm ci
-      working-directory: ./demo
+      - name: Install the Dependencies
+        run: npm ci
+        working-directory: ./demo
 
-    - name: Build the Application
-      run: npm run build
-      working-directory: ./demo/RootComponent
+      - name: Build the Application
+        run: npm run build
+        working-directory: ./demo/RootComponent
 
-    - name: GitHub Pages action
-      uses: peaceiris/actions-gh-pages@v4
-      with:
-        # Set a generated GITHUB_TOKEN for pushing to the remote branch.
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        # Set an input directory for deployment.
-        publish_dir: ./demo/RootComponent/dist
+      - name: Upload build results
+        id: deployment
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: ./demo/RootComponent/dist
+
+  deploy:
+    runs-on: ubuntu-26.04
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write # to deploy to Pages
+      id-token: write # to verify the deployment originates from an appropriate source
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
